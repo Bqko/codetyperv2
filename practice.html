@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Practice — CodeType</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="appearance.js"></script>
+</head>
+
+<body>
+
+  <!-- ==================== HEADER / NAVIGATION ==================== -->
+  <header>
+    <nav>
+      <a class="logo" href="index.html">CodeType</a>
+
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="practice.html" aria-current="page">Practice</a>
+        <a href="snippets.html">Snippets</a>
+        <a href="customize.html">Customize</a>
+        <button id="theme-toggle" class="btn-secondary">Dark Mode</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN APPLICATION ==================== -->
+  <main class="app">
+    <h1>Practice Typing Code</h1>
+    <p class="sub">
+    Type the snippet below as fast and accurately as you can.
+    Choose a language and difficulty, then generate a new snippet.
+    </p>
+
+    <!-- Language, difficulty, and snippet controls -->
+    <div class="controls">
+      <select id="lang" aria-label="Language">
+        <option value="all">All languages</option>
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+        <option value="java">Java</option>
+        <option value="sql">SQL</option>
+      </select>
+      <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+          <option value="master">Master</option>
+      </select>
+
+      <button id="new-snippet">Generate Snippet</button>
+
+      <!-- When on, pressing Enter also skips the next line's indentation -->
+      <label class="toggle" for="auto-indent">
+        <input type="checkbox" id="auto-indent">
+        Auto-indent
+      </label>
+
+      <!-- When off, no emojis rise from the bottom after a run -->
+      <label class="toggle" for="emoji-toggle">
+        <input type="checkbox" id="emoji-toggle">
+        Emojis
+      </label>
+
+      <div class="grow"></div>
+
+      <!-- Opens the list of achievements -->
+      <button id="achievements-open" class="btn-secondary">
+        🏆 Achievements <span id="achievements-count"></span>
+      </button>
+    </div>
+
+    <!-- Your record for the snippet that is open (WPM and time) -->
+    <p class="record-line" id="record-line"></p>
+
+    <!-- Live typing statistics -->
+    <div class="stats">
+      <span class="stat">Time: <b id="stat-time">0.0s</b></span>
+      <span class="stat">WPM: <b id="stat-wpm">0</b></span>
+      <span class="stat">Accuracy: <b id="stat-acc">100%</b></span>
+      <span class="stat">Errors: <b id="stat-errors">0</b></span>
+    </div>
+
+    <!-- Snippet on the left; the mistakes panel appears on the right after a run -->
+    <div class="practice-layout" id="practice-layout">
+    <div class="practice-main">
+
+    <!-- Code the user has to type -->
+    <div class="code-wrap">
+      <pre class="code-display" id="code-display" tabindex="0" aria-label="Code to type"></pre>
+
+      <!-- Appears when the player keeps typing after a mistake -->
+      <div class="mistake-alert" id="mistake-alert" role="alert"></div>
+      <div class="overlay" id="overlay">
+        <strong>Click here, then start typing</strong>
+        <span>The timer starts on your first keystroke</span>
+      </div>
+    </div>
+
+    <!-- Progress bar: how much of the snippet has been typed -->
+    <div class="progress" id="progress" role="progressbar"
+         aria-label="Typing progress" aria-valuemin="0" aria-valuemax="100"
+         aria-valuenow="0">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- Results shown after the user finishes typing -->
+    <div class="result" id="result">
+
+      <!-- Rank: a game-style reveal based on your WPM -->
+      <div class="result-rank" id="result-rank">
+        <div class="rank-art">
+          <img class="rank-img" id="rank-img" alt="" width="128" height="128">
+
+          <!-- Confetti pieces are added here by JavaScript -->
+          <div class="rank-burst" id="rank-burst"></div>
+        </div>
+
+        <div class="rank-text">
+          <div class="rank-kicker">Your rank</div>
+          <div class="rank-title" id="rank-title"></div>
+          <p class="rank-line" id="rank-line"></p>
+        </div>
+      </div>
+
+      <!-- XP earned by this run (filled in by showXpResult) -->
+      <div class="result-xp" id="result-xp">
+        <div class="xp-gain">
+          <span class="xp-gain-plus">+</span><span class="xp-gain-number" id="xp-gain">0</span>
+          <span class="xp-gain-unit">XP</span>
+        </div>
+
+        <div class="xp-meter">
+          <div class="xp-meter-labels">
+            <span id="xp-level-label"></span>
+            <span id="xp-progress-text"></span>
+          </div>
+          <div class="xp-bar">
+            <div class="xp-bar-fill" id="xp-bar-fill"></div>
+          </div>
+          <p class="xp-breakdown" id="xp-breakdown"></p>
+        </div>
+      </div>
+
+      <div class="result-stats">
+        <div><div class="n" id="r-wpm">0</div><div class="l">WPM</div></div>
+        <div><div class="n" id="r-acc">0%</div><div class="l">ACCURACY</div></div>
+        <div><div class="n" id="r-time">0.0s</div><div class="l">TIME</div></div>
+        <div><div class="n" id="r-errors">0</div><div class="l">ERRORS</div></div>
+      </div>
+      <p class="record-result" id="record-result"></p>
+      <div class="result-actions">
+        <button id="retry" class="btn-secondary"
+                title="Type this same snippet again from the start">
+          ↻ Retry
+        </button>
+        <button id="try-again" class="btn-primary">Try Another</button>
+      </div>
+
+      <!-- Speed-over-time chart (drawn by JavaScript when you finish) -->
+      <div class="result-chart" id="result-chart" hidden>
+        <div class="chart-head">
+          <span>Speed over time (WPM)</span>
+          <span class="chart-legend"><i class="dot"></i>mistake</span>
+        </div>
+        <div id="chart-body"></div>
+      </div>
+
+      <!-- Explanation of the code that was just typed -->
+      <div class="result-explain" id="result-explain" hidden>
+        <button id="explain-toggle" class="btn-secondary"
+                aria-expanded="false" aria-controls="explain-panel">
+          💡 Explain this code
+        </button>
+
+        <!-- Filled in by JavaScript (renderExplanation) -->
+        <div class="explain-panel" id="explain-panel" role="region"
+             aria-label="Explanation of the code" hidden></div>
+      </div>
+    </div>
+
+    </div><!-- /practice-main -->
+
+    <!-- Mistakes panel: shown after a run that had at least one mistake -->
+    <aside class="mistakes-panel" id="mistakes-panel" hidden
+           aria-label="Mistakes in this run">
+      <div class="mp-head">
+        <h2 class="mp-title">Mistakes</h2>
+        <span class="mp-summary" id="mistakes-summary"></span>
+      </div>
+
+      <!-- Flashes the wrong letters inside the snippet -->
+      <button id="mistakes-toggle" class="btn-secondary"
+              aria-pressed="false">
+        🎯 Show mistakes
+      </button>
+
+      <section class="mp-section">
+        <h3 class="mp-heading">What kind of mistakes</h3>
+        <p class="mp-note" id="mistakes-breakdown-note"></p>
+        <div id="mistakes-breakdown"></div>
+      </section>
+
+      <section class="mp-section">
+        <h3 class="mp-heading">What you typed instead</h3>
+        <p class="mp-note">Should have been &rarr; you typed</p>
+        <ul class="mp-list" id="mistakes-confusions"></ul>
+      </section>
+    </aside>
+
+    </div><!-- /practice-layout -->
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer>
+    <p>&copy; 2026 CodeType. All rights reserved.</p>
+  </footer>
+
+  <!-- Achievements list (opened with the Achievements button) -->
+  <dialog class="achievements-dialog" id="achievements-dialog"
+          aria-labelledby="achievements-title">
+    <div class="achievements-inner">
+      <div class="achievements-head">
+        <h2 id="achievements-title">Achievements</h2>
+        <button id="achievements-close" class="btn-secondary">Close</button>
+      </div>
+
+      <p class="achievements-summary" id="achievements-summary"></p>
+
+      <!-- The table is built by JavaScript (renderAchievements) -->
+      <div class="achievements-grid" id="achievements-grid"></div>
+
+      <div class="achievements-foot">
+        <button id="achievements-reset" class="btn-secondary">Reset achievements</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Emojis rise from the bottom of the whole screen (added by JavaScript) -->
+  <div class="emoji-layer" id="emoji-layer" aria-hidden="true"></div>
+
+  <script src="theme.js"></script>
+  <script src="highlight.js"></script>
+  <script src="snippet-tools.js"></script>
+  <script src="progress.js"></script>
+  <script>
+    /* ==========================================================
+       REQUIRED FILES
+       This page needs highlight.js, snippet-tools.js and progress.js. They must sit
+       in the same folder as practice.html. If one is missing, say so clearly
+       instead of showing an empty page.
+       ========================================================== */
+
+    const missingFiles = [];
+
+    if (typeof tokenize === 'undefined') missingFiles.push('highlight.js');
+    if (typeof fetchSnippetLibrary === 'undefined') missingFiles.push('snippet-tools.js');
+    if (typeof recordRun === 'undefined') missingFiles.push('progress.js');
+
+    if (missingFiles.length > 0) {
+      const message =
+        'Missing file: ' + missingFiles.join(' and ') + '. Put ' +
+        (missingFiles.length > 1 ? 'them' : 'it') +
+        ' in the same folder as practice.html and refresh the page.';
+
+      document.getElementById('code-display').textContent = message;
+      throw new Error(message);   // stops the rest of the script
+    }
+
+
+    /* ==========================================================
+       JAVASCRIPT APPLICATION
+       This section controls the interactive behavior of CodeType.
+       ========================================================== */
+    /* ==========================================================
+       1. THEME TOGGLE
+       Controls Dark Mode / Light Mode and remembers the choice.
+       ========================================================== */
+    /* The theme code now lives in theme.js, so the home page can share it. */
+
+
+    /* ==========================================================
+       2. SNIPPET LIBRARY
+       The code samples live in snippets.json (next to this file),
+       not in this script.
+
+       Format of snippets.json:
+         language -> difficulty -> list of snippets
+       and every snippet is an object: the code as a list of LINES,
+       plus the explanation shown by the "Explain this code" button:
+
+         "python": {
+           "easy": [
+             {
+               "title": "Check if a number is even",
+               "summary": "One sentence about what the code does.",
+               "points": ["First thing worth knowing.", "Second thing."],
+               "code": [
+                 "def is_even(number):",
+                 "    return number % 2 == 0"
+               ]
+             }
+           ]
+         }
+
+       In "summary" and "points", text between `backticks` is shown
+       as code. A snippet may also be just a list of lines, like
+       ["line 1", "line 2"]; it then has no explanation and the
+       button is not shown.
+       Spaces at the start of a line are kept exactly as written,
+       so indentation is whatever you type inside the quotes.
+       To add a snippet, copy one of the { ... } blocks.
+       ========================================================== */
+
+    // Filled by loadSnippetLibrary() once snippets.json has loaded.
+    // Same shape as the JSON, but each snippet is { code, title, summary, points }
+    // with the code as one string (lines joined).
+    const SNIPPETS = {};
+    let snippetsLoaded = false;
+
+
+    /* Loads snippets.json into SNIPPETS.
+       fetchSnippetLibrary() is in snippet-tools.js (shared with snippets.html). */
+    async function loadSnippetLibrary() {
+        Object.assign(SNIPPETS, await fetchSnippetLibrary());
+    }
+
+
+
+
+    /* ==========================================================
+       2B. SYNTAX HIGHLIGHTING
+       The tokenizer lives in highlight.js (shared with snippets.html).
+       tokenize(code, language) returns a token type for every
+       character; it is used when a snippet is loaded (see loadSnippet).
+       ========================================================== */
+
+
+    /* Pick a random snippet based on language and difficulty.
+       Returns { code, language, title, summary, points }: the language
+       is needed for the colours, the rest for the explanation. */
+    function randomSnippet(lang, difficulty) {
+        let pool = [];
+
+        if (lang === 'all') {
+            pool = Object.entries(SNIPPETS).flatMap(([name, level]) =>
+                (level[difficulty] || []).map((snippet, index) => ({
+                    ...snippet,
+                    language: name,
+                    id: name + '-' + difficulty + '-' + index
+                }))
+            );
+        } else {
+            const list = (SNIPPETS[lang] && SNIPPETS[lang][difficulty]) || [];
+
+            pool = list.map((snippet, index) => ({
+                ...snippet,
+                language: lang,
+                id: lang + '-' + difficulty + '-' + index
+            }));
+        }
+
+        // null means "nothing found for this choice".
+        if (pool.length === 0) return null;
+
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+
+    /* ==========================================================
+       3. TYPING ENGINE
+       Stores the current snippet and keeps track of typing progress.
+       ========================================================== */
+    const $ = (id) => document.getElementById(id);
+
+    const display = $('code-display');
+    const overlay = $('overlay');
+    const langSelect = $('lang');
+    const difficultySelect = $('difficulty');
+
+    let target = '';
+    let currentSnippet = null;   // the snippet being typed (with its explanation)
+    let spans = [];
+    let position = 0;
+
+    /*
+    * correctCount     = characters that are correct RIGHT NOW.
+    *                    Goes down on Backspace. Used for WPM.
+    *
+    * totalKeystrokes  = every character the user has typed.
+    * correctKeystrokes = how many of those were correct.
+    * errorCount       = how many were wrong.
+    *                    These three NEVER go down, even after Backspace,
+    *                    so a corrected mistake still counts against
+    *                    Accuracy and Errors.
+    */
+    let correctCount = 0;
+    let totalKeystrokes = 0;
+    let correctKeystrokes = 0;
+    let errorCount = 0;
+
+    let startTime = null;
+    let timerId = null;
+    let finished = false;
+
+    /*
+    * Speed samples for the result chart.
+    * One entry per second: { t: seconds, wpm: speed, errors: total mistakes }
+    */
+    let samples = [];
+    let lastSampleSecond = 0;
+
+
+    /*
+    * Stores the result of every typed character.
+    *
+    * true  = the typed character was correct
+    * false = the typed character was incorrect
+    * 'auto' = indentation skipped automatically (Auto-indent);
+    *          not counted in WPM or accuracy
+    *
+    * This is important for Backspace.
+    * When a character is deleted, we can undo exactly
+    * what that character contributed to the statistics.
+    */
+    let typedResults = [];
+
+
+    /*
+    * How many times each character of the snippet was typed WRONG.
+    * One number per character (same index as `spans`). Like errorCount,
+    * it never goes down on Backspace, so corrected mistakes are still
+    * remembered for the "Show mistakes" button after the run.
+    */
+    let mistakeCounts = [];
+
+
+    /*
+    * Every wrong keystroke, in order: { index, expected, typed }.
+    * Used by the mistakes panel ("what you typed instead" and the
+    * breakdown by kind of character). Like mistakeCounts, it is never
+    * shortened by Backspace.
+    */
+    let mistakeLog = [];
+
+
+    /*
+    * Auto-indent setting (checkbox in the controls).
+    * Saved in localStorage; on by default.
+    */
+    const autoIndentBox = $('auto-indent');
+    autoIndentBox.checked = localStorage.getItem('autoIndent') !== 'off';
+
+
+    /*
+    * Emojis setting (checkbox in the controls).
+    * Turns the rising emojis on/off. Saved in localStorage; on by default.
+    */
+    const emojiBox = $('emoji-toggle');
+    emojiBox.checked = localStorage.getItem('emojis') !== 'off';
+
+
+    /*
+    * Auto-show mistakes setting. When on, the wrong letters are marked in
+    * the code as soon as a run ends. There is no checkbox: the "Show / Hide
+    * mistakes" button in the mistakes panel is the switch, and it remembers
+    * your last choice. Saved in localStorage; on by default.
+    */
+    const autoMistakesOn = () => localStorage.getItem('autoMistakes') !== 'off';
+
+
+    /*
+    * MISTAKE GUARD
+    *
+    * After a wrong character, the player may keep typing, but only so far:
+    *
+    *   MISTAKE_WARN_AT  letters typed after the mistake -> the wrong
+    *                    character pulses and a warning is shown.
+    *   MISTAKE_LOCK_AT  letters typed after the mistake -> typing is
+    *                    locked. Only Backspace works until the mistake
+    *                    is fixed, so the snippet can't be finished.
+    *
+    * Change these two numbers to make the rule stricter or looser.
+    */
+    const MISTAKE_WARN_AT = 10;
+    const MISTAKE_LOCK_AT = 15;
+
+    const mistakeAlert = $('mistake-alert');
+    let flaggedSpan = null;
+
+
+    /* How many letters have been typed AFTER the oldest wrong one. */
+    function lettersSinceMistake() {
+      const firstWrong = typedResults.indexOf(false);
+
+      if (firstWrong === -1) return 0;
+
+      return position - firstWrong - 1;
+    }
+
+
+    function isTypingLocked() {
+      return lettersSinceMistake() >= MISTAKE_LOCK_AT;
+    }
+
+
+    /* Shows, locks or hides the warning. Called after every keystroke. */
+    function updateMistakeGuard() {
+      if (flaggedSpan) {
+        flaggedSpan.classList.remove('mistake-flag');
+        flaggedSpan = null;
+      }
+
+      const since = lettersSinceMistake();
+
+      if (finished || since < MISTAKE_WARN_AT) {
+        mistakeAlert.classList.remove('show', 'locked');
+        return;
+      }
+
+      // Point at the oldest wrong character.
+      flaggedSpan = spans[typedResults.indexOf(false)];
+      flaggedSpan.classList.add('mistake-flag');
+
+      const locked = since >= MISTAKE_LOCK_AT;
+      const wasLocked = mistakeAlert.classList.contains('locked');
+
+      mistakeAlert.textContent = locked
+        ? 'Typing is locked. Press Backspace and fix the mistake to continue.'
+        : 'You made a mistake ' + since + ' letters ago. ' +
+          'Press Backspace and correct it, or you can\'t finish.';
+
+      mistakeAlert.classList.add('show');
+      mistakeAlert.classList.toggle('locked', locked);
+
+      // Restart the shake each time the player tries to type while locked.
+      if (locked && wasLocked) {
+        mistakeAlert.style.animation = 'none';
+        void mistakeAlert.offsetWidth;
+        mistakeAlert.style.animation = '';
+      }
+    }
+
+
+    /*
+    * MISTAKES PANEL (after finishing)
+    *
+    * Appears to the right of the snippet when the run had at least one
+    * mistake. It shows:
+    *   - a breakdown of WHAT KIND of characters were mistyped,
+    *   - what the player typed instead (expected -> typed),
+    *   - a button that flashes the wrong letters inside the snippet.
+    *     Letters that were wrong more than once get a badge like "3x",
+    *     and hovering a letter tells what was expected and what was typed.
+    */
+    const practiceLayout = $('practice-layout');
+    const mistakesPanel = $('mistakes-panel');
+    const mistakesButton = $('mistakes-toggle');
+    const mistakesSummary = $('mistakes-summary');
+    const breakdownBox = $('mistakes-breakdown');
+    const breakdownNote = $('mistakes-breakdown-note');
+    const confusionList = $('mistakes-confusions');
+
+    const MISTAKES_LABEL_CLOSED = '🎯 Show mistakes';
+    const MISTAKES_LABEL_OPEN = 'Hide mistakes';
+
+    // How many "typed instead" rows to list before "+N more".
+    const MAX_CONFUSIONS = 8;
+
+    const MISTAKE_CATEGORIES = [
+      { id: 'bracket', label: 'Brackets' },
+      { id: 'symbol',  label: 'Symbols & punctuation' },
+      { id: 'letter',  label: 'Letters' },
+      { id: 'number',  label: 'Numbers' },
+      { id: 'space',   label: 'Spaces & indentation' },
+      { id: 'enter',   label: 'Line breaks' }
+    ];
+
+
+    /* Which kind of character this is (decides the breakdown row). */
+    function mistakeCategory(ch) {
+      if (ch === '\n') return 'enter';
+      if (ch === ' ' || ch === '\t') return 'space';
+      if (/[A-Za-z]/.test(ch)) return 'letter';
+      if (/[0-9]/.test(ch)) return 'number';
+      if (/[(){}\[\]<>]/.test(ch)) return 'bracket';
+      return 'symbol';
+    }
+
+
+    /* Readable name for a character (spaces and Enter are invisible). */
+    function charLabel(ch) {
+      if (ch === '\n') return 'Enter';
+      if (ch === ' ') return 'space';
+      if (ch === '\t') return 'tab';
+      return ch;
+    }
+
+
+    /* Same, but wrapped in quotes when it is a normal character. */
+    function charQuoted(ch) {
+      return /\s/.test(ch) ? charLabel(ch) : '\u201C' + ch + '\u201D';
+    }
+
+
+    /* Hover text for one wrong letter in the snippet. */
+    function mistakeTooltip(index) {
+      const typedBy = new Map();
+
+      mistakeLog.forEach(m => {
+        if (m.index === index) {
+          typedBy.set(m.typed, (typedBy.get(m.typed) || 0) + 1);
+        }
+      });
+
+      const parts = [...typedBy].map(([ch, n]) =>
+        charQuoted(ch) + (n > 1 ? ' \u00D7' + n : '')
+      );
+
+      return 'Expected ' + charQuoted(target[index]) +
+             ', you typed ' + parts.join(', ');
+    }
+
+
+    /* A small keyboard-key style label for a character. */
+    function keyLabel(ch) {
+      const key = document.createElement('kbd');
+      key.className = 'mp-key';
+      key.textContent = charLabel(ch);
+
+      if (/\s/.test(ch)) key.classList.add('mp-key-word');
+
+      return key;
+    }
+
+
+    function renderBreakdown() {
+      const counts = {};
+
+      mistakeLog.forEach(m => {
+        const id = mistakeCategory(m.expected);
+        counts[id] = (counts[id] || 0) + 1;
+      });
+
+      const total = mistakeLog.length;
+
+      const rows = MISTAKE_CATEGORIES
+        .filter(c => counts[c.id])
+        .sort((a, b) => counts[b.id] - counts[a.id]);
+
+      breakdownBox.innerHTML = '';
+
+      rows.forEach(c => {
+        const percent = Math.round((counts[c.id] / total) * 100);
+
+        const row = document.createElement('div');
+        row.className = 'mp-row';
+
+        const top = document.createElement('div');
+        top.className = 'mp-row-top';
+
+        const name = document.createElement('span');
+        name.textContent = c.label;
+
+        const value = document.createElement('span');
+        value.className = 'mp-row-value';
+        value.textContent = percent + '% \u00B7 ' + counts[c.id];
+
+        top.append(name, value);
+
+        const bar = document.createElement('div');
+        bar.className = 'mp-bar';
+
+        const fill = document.createElement('div');
+        fill.className = 'mp-bar-fill';
+        fill.style.width = percent + '%';
+
+        bar.appendChild(fill);
+        row.append(top, bar);
+        breakdownBox.appendChild(row);
+      });
+
+      // One sentence that sums it up.
+      const best = rows[0];
+      const bestPercent = Math.round((counts[best.id] / total) * 100);
+      const bestName = best.label.toLowerCase();
+
+      if (rows.length === 1) {
+        breakdownNote.textContent =
+          'All of your mistakes were on ' + bestName + '.';
+      } else if (bestPercent >= 50) {
+        breakdownNote.textContent =
+          'Most of your mistakes (' + bestPercent + '%) were on ' +
+          bestName + '.';
+      } else {
+        breakdownNote.textContent =
+          'Your mistakes were spread out. The most were on ' +
+          bestName + ' (' + bestPercent + '%).';
+      }
+    }
+
+
+    function renderConfusions() {
+      const groups = new Map();
+
+      mistakeLog.forEach(m => {
+        const key = m.expected + '\u0000' + m.typed;
+
+        if (!groups.has(key)) {
+          groups.set(key, { expected: m.expected, typed: m.typed, count: 0 });
+        }
+
+        groups.get(key).count++;
+      });
+
+      // Most frequent first (Array.sort is stable, so ties keep typing order).
+      const list = [...groups.values()].sort((a, b) => b.count - a.count);
+
+      confusionList.innerHTML = '';
+
+      list.slice(0, MAX_CONFUSIONS).forEach(g => {
+        const li = document.createElement('li');
+        li.className = 'mp-item';
+        li.setAttribute(
+          'aria-label',
+          'Expected ' + charLabel(g.expected) + ', typed ' +
+          charLabel(g.typed) + ', ' + g.count +
+          (g.count === 1 ? ' time' : ' times')
+        );
+
+        const arrow = document.createElement('span');
+        arrow.className = 'mp-arrow';
+        arrow.textContent = '\u2192';
+
+        const times = document.createElement('span');
+        times.className = 'mp-times';
+        times.textContent = g.count > 1 ? '\u00D7' + g.count : '';
+
+        li.append(keyLabel(g.expected), arrow, keyLabel(g.typed), times);
+        confusionList.appendChild(li);
+      });
+
+      if (list.length > MAX_CONFUSIONS) {
+        const more = document.createElement('li');
+        more.className = 'mp-more';
+        more.textContent = '+' + (list.length - MAX_CONFUSIONS) + ' more';
+        confusionList.appendChild(more);
+      }
+    }
+
+
+    function clearMistakeMarks() {
+      spans.forEach(s => {
+        s.classList.remove('mistake-spot', 'mistake-start', 'mistake-end');
+        s.removeAttribute('title');
+        delete s.dataset.mistakes;
+      });
+    }
+
+
+    /* Hides the panel and removes the marks (used when a snippet loads). */
+    function resetMistakeReview() {
+      mistakesPanel.hidden = true;
+      practiceLayout.classList.remove('has-panel');
+
+      mistakesSummary.textContent = '';
+      breakdownBox.innerHTML = '';
+      breakdownNote.textContent = '';
+      confusionList.innerHTML = '';
+
+      mistakesButton.setAttribute('aria-pressed', 'false');
+      mistakesButton.textContent = MISTAKES_LABEL_CLOSED;
+
+      clearMistakeMarks();
+    }
+
+
+    /* Called when the run finishes: fills and shows the panel if needed. */
+    function prepareMistakeReview() {
+      if (mistakeLog.length === 0) return;
+
+      const spots = mistakeCounts.filter(n => n > 0).length;
+      const total = mistakeLog.length;
+
+      mistakesSummary.textContent =
+        total + (total === 1 ? ' mistake' : ' mistakes') +
+        ' on ' + spots + (spots === 1 ? ' letter' : ' letters');
+
+      renderBreakdown();
+      renderConfusions();
+
+      mistakesPanel.hidden = false;
+      practiceLayout.classList.add('has-panel');
+
+      // Mark the wrong letters straight away unless the player turned it off.
+      if (autoMistakesOn()) setMistakeMarks(true);
+    }
+
+
+    /* Shows or hides the marks on the wrong letters, and keeps the
+       "Show mistakes" button in step with it. Waits one frame so the
+       panel has its final size and the flash always restarts. */
+    function setMistakeMarks(on) {
+      clearMistakeMarks();
+
+      mistakesButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+      mistakesButton.textContent = on ? MISTAKES_LABEL_OPEN : MISTAKES_LABEL_CLOSED;
+
+      if (!on) return;
+
+      requestAnimationFrame(() => {
+        // Skip if a new snippet was loaded in the meantime.
+        if (finished && !mistakesPanel.hidden) showMistakes();
+      });
+    }
+
+
+    function showMistakes() {
+      let first = null;
+
+      const wrong = (i) => i >= 0 && i < spans.length && mistakeCounts[i] > 0;
+
+      spans.forEach((s, i) => {
+        const count = mistakeCounts[i];
+
+        if (!count) return;
+
+        // Adding the class again restarts the flash animation.
+        s.classList.add('mistake-spot');
+        s.title = mistakeTooltip(i);
+
+        /*
+        * Wrong letters that sit next to each other form ONE rectangle:
+        * the first letter of the row gets the left edge, the last gets
+        * the right edge, and the ones in between only get top/bottom.
+        * A line break always ends a rectangle (the next line starts a
+        * new one).
+        */
+        const joinedToPrevious = wrong(i - 1) && target[i - 1] !== '\n';
+        const joinedToNext = wrong(i + 1) && target[i] !== '\n';
+
+        if (!joinedToPrevious) s.classList.add('mistake-start');
+        if (!joinedToNext) s.classList.add('mistake-end');
+
+        if (count > 1) {
+          s.dataset.mistakes = count;
+        }
+
+        if (!first) first = s;
+      });
+
+      // Scroll the code box (not the page) so the first mistake is visible.
+      if (first) {
+        display.scrollLeft = Math.max(0, first.offsetLeft - 60);
+        display.scrollTop = Math.max(0, first.offsetTop - 40);
+      }
+    }
+
+
+    mistakesButton.addEventListener('click', () => {
+      const opening = mistakesButton.getAttribute('aria-pressed') !== 'true';
+
+      setMistakeMarks(opening);
+
+      // Remember the choice: hiding them means they stay hidden next time.
+      localStorage.setItem('autoMistakes', opening ? 'on' : 'off');
+    });
+
+
+    /* ==========================================================
+       4. CARET
+       Creates and moves the visual typing cursor.
+       ========================================================== */
+
+    const caret = document.createElement('span');
+    caret.className = 'typing-caret';
+
+
+    function updateCaret() {
+        if (caret.parentNode) {
+            caret.remove();
+        }
+
+        if (position < spans.length) {
+            spans[position].before(caret);
+        } else if (spans.length > 0) {
+            spans[spans.length - 1].after(caret);
+        }
+
+        keepCaretInView();
+
+        // The caret moves every time the position changes
+        // (typing, Backspace, new snippet), so update the bar here too.
+        updateProgress();
+    }
+
+
+    /*
+    * Lines no longer wrap, so a long line scrolls inside the code box.
+    * This scrolls the box (not the page) so the caret is always visible.
+    */
+    function keepCaretInView() {
+        if (!caret.parentNode) return;
+
+        const marginX = 60;
+
+        // Keep about two lines of context below (and above) the caret.
+        const lineHeight = parseFloat(getComputedStyle(display).lineHeight) || 30;
+        const marginY = lineHeight * 2.5;
+
+        const x = caret.offsetLeft;
+        const y = caret.offsetTop;
+
+        if (x < display.scrollLeft + marginX) {
+            display.scrollLeft = Math.max(0, x - marginX);
+        } else if (x > display.scrollLeft + display.clientWidth - marginX) {
+            display.scrollLeft = x - display.clientWidth + marginX;
+        }
+
+        if (y < display.scrollTop + marginY) {
+            display.scrollTop = Math.max(0, y - marginY);
+        } else if (y > display.scrollTop + display.clientHeight - marginY) {
+            display.scrollTop = y - display.clientHeight + marginY;
+        }
+    }
+
+
+    /* Progress bar: percentage of the snippet the caret has passed. */
+    const progressBar = $('progress');
+    const progressFill = $('progress-fill');
+
+    function updateProgress() {
+        const percent = spans.length
+            ? Math.round((position / spans.length) * 100)
+            : 0;
+
+        progressFill.style.width = percent + '%';
+        progressBar.setAttribute('aria-valuenow', percent);
+    }
+
+
+    /* ==========================================================
+       5. LOAD SNIPPET
+       Resets the game and displays a new random code snippet.
+       ========================================================== */
+
+    function loadSnippet() {
+      // Ignore clicks until snippets.json has finished loading.
+      if (!snippetsLoaded) return;
+
+      const pick = randomSnippet(
+          langSelect.value,
+          difficultySelect.value
+      );
+
+      // Nothing in snippets.json for this language + difficulty.
+      if (!pick) {
+        currentSnippet = null;
+        finished = true;
+        display.textContent =
+          'No snippets found for this language and difficulty. ' +
+          'Check snippets.json.';
+        overlay.classList.remove('show');
+        $('result').classList.remove('show');
+        return;
+      }
+
+      // A random snippet replaces any snippet chosen from the Snippets page.
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+      startSnippet(pick);
+    }
+
+
+    /* Opens one specific snippet, named in the address (practice.html#python-hard-2,
+       the link made by the "Practice this snippet" button on the Snippets page).
+       Sets the dropdowns to match it. Returns false if there is no such snippet. */
+    function loadSnippetFromHash() {
+      const match = /^#([a-z]+)-([a-z]+)-(\d+)$/.exec(location.hash);
+
+      if (!match) return false;
+
+      const [, language, difficulty, index] = match;
+      const snippet = SNIPPETS[language] &&
+                      SNIPPETS[language][difficulty] &&
+                      SNIPPETS[language][difficulty][Number(index)];
+
+      if (!snippet) return false;
+
+      // Changing .value in code does not fire "change", so no random snippet loads.
+      langSelect.value = language;
+      difficultySelect.value = difficulty;
+
+      startSnippet({ ...snippet, language: language, id: match[0].slice(1) });
+
+      return true;
+    }
+
+
+    /*
+    * Starts typing the given snippet from the very beginning. Used for
+    * a new random snippet (loadSnippet) and for "Retry" (retrySnippet).
+    * Everything from the last run is cleared: timer, stats, mistakes,
+    * the results box and the mistakes panel.
+    */
+    function startSnippet(pick) {
+      finished = false;
+
+      target = pick.code;
+
+      // Keep the explanation for the results screen, and hide the old one.
+      currentSnippet = { ...pick, difficulty: difficultySelect.value };
+      resetExplanation();
+      showRecordLine();
+      $('record-result').textContent = '';
+
+      // One token type per character (keyword, string, number, ...).
+      const tokenTypes = tokenize(target, pick.language);
+
+      position = 0;
+
+      correctCount = 0;
+      totalKeystrokes = 0;
+      correctKeystrokes = 0;
+      errorCount = 0;
+
+      typedResults = [];
+      mistakeCounts = new Array(target.length).fill(0);
+      mistakeLog = [];
+      resetMistakeReview();
+
+      samples = [];
+      lastSampleSecond = 0;
+
+      startTime = null;
+      finished = false;
+
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+
+      display.classList.remove('finish-pulse');
+      display.scrollLeft = 0;
+      display.scrollTop = 0;
+      flaggedSpan = null;
+      mistakeAlert.classList.remove('show', 'locked');
+      $('rank-burst').innerHTML = '';
+      $('emoji-layer').innerHTML = '';
+      resetXpResult();
+
+      display.innerHTML = '';
+      spans = [...target].map((ch, index) => {
+        const s = document.createElement('span');
+
+        if (ch === '\n') {
+          const enterMarker = document.createElement('span');
+          enterMarker.className = 'enter-marker';
+          enterMarker.setAttribute('aria-hidden', 'true');
+          enterMarker.textContent = '↵';
+          s.append(enterMarker, document.createTextNode(ch));
+        } else {
+          s.textContent = ch;
+        }
+        s.className = 'pending';
+
+        // data-t survives later className changes (pending/correct/incorrect).
+        if (tokenTypes[index]) {
+          s.dataset.t = tokenTypes[index];
+        }
+
+        display.appendChild(s);
+
+        return s;
+      });
+
+      updateCaret();
+
+      overlay.classList.remove('show');
+      $('result').classList.remove('show');
+
+      updateStats();
+    }
+
+
+    /*
+    * RETRY: type the SAME snippet again, from scratch.
+    * ("Try Another" picks a new random snippet instead.)
+    * The run is counted like any other, so XP for repeated plays of the
+    * same snippet is handled by progress.js.
+    */
+    function retrySnippet() {
+      if (!snippetsLoaded || !currentSnippet) return;
+
+      startSnippet(currentSnippet);
+
+      // Bring the snippet back into view and let the player type right away.
+      display.scrollIntoView({ block: 'center' });
+      display.focus({ preventScroll: true });
+    }
+
+
+    /* ==========================================================
+       6. TIMER
+       Measures how long the user has been typing.
+       ========================================================== */
+
+    function tick() {
+      const secs = elapsedSeconds();
+
+      // Take one speed sample every full second.
+      if (Math.floor(secs) > lastSampleSecond) {
+        lastSampleSecond = Math.floor(secs);
+        recordSample(secs);
+      }
+
+      updateStats();
+    }
+
+
+    function elapsedSeconds() {
+      return startTime
+        ? (performance.now() - startTime) / 1000
+        : 0;
+    }
+
+
+    /* ==========================================================
+       7. STATISTICS
+       Calculates WPM, accuracy, time, and errors.
+       ========================================================== */
+
+    function updateStats() {
+      const secs = elapsedSeconds();
+
+      const minutes = secs / 60 || 1 / 60;
+
+      const wpm = Math.round(
+        (correctCount / 5) / minutes
+      );
+
+      // Accuracy = correct keystrokes / all keystrokes typed.
+      const acc = totalKeystrokes
+        ? Math.round((correctKeystrokes / totalKeystrokes) * 100)
+        : 100;
+
+      $('stat-time').textContent = secs.toFixed(1) + 's';
+      $('stat-wpm').textContent = startTime ? wpm : 0;
+      $('stat-acc').textContent = acc + '%';
+      $('stat-errors').textContent = errorCount;
+    }
+
+
+    /* ==========================================================
+       8. FINISH
+       Runs when the user reaches the end of the snippet.
+       Displays the final results.
+       ========================================================== */
+
+    function finish() {
+      finished = true;
+
+      clearInterval(timerId);
+      timerId = null;
+
+      // Final sample at the exact finish time.
+      const endSecs = elapsedSeconds();
+
+      if (!samples.length || endSecs - samples[samples.length - 1].t > 0.05) {
+        recordSample(endSecs);
+      }
+
+      updateStats();
+
+      // The result numbers count up from 0 (one after another).
+      countUp($('r-wpm'),    $('stat-wpm').textContent,  0);
+      countUp($('r-acc'),    $('stat-acc').textContent,  100);
+      countUp($('r-time'),   $('stat-time').textContent, 200);
+      countUp($('r-errors'), String(errorCount),         300);
+
+      // Pick the rank from the WPM that is shown, and prepare its reveal.
+      const wpmValue = parseInt($('stat-wpm').textContent, 10) || 0;
+      const shown = showRank(wpmValue, difficultySelect.value);
+
+      // XP for this run (progress.js), its animation, and the level-up banner.
+      const run = recordRun({
+        snippetId: currentSnippet && currentSnippet.id,
+        difficulty: difficultySelect.value,
+        rankId: shown.rank.id,
+        wpm: wpmValue,
+        time: parseFloat($('stat-time').textContent) || 0,
+        accuracy: totalKeystrokes ? correctKeystrokes / totalKeystrokes : 1,
+        correctChars: correctCount,
+        newAchievement: shown.isNewAchievement
+      });
+
+      showXpResult(run);
+      showRecordResult(run.records);
+      showRecordLine();
+      renderHeaderBadge(run.leveledUp);
+
+      if (run.leveledUp) spawnLevelUp(run, shown.isNewAchievement ? 1 : 0);
+
+      // The "Explain this code" button, if this snippet has an explanation.
+      explainBox.hidden = !(currentSnippet && currentSnippet.summary);
+
+      // The "Show mistakes" button, only if there was at least one mistake.
+      prepareMistakeReview();
+
+      $('result').classList.add('show');
+
+      // Green pulse around the code box.
+      display.classList.add('finish-pulse');
+
+      // Draw after the panel is visible so the width can be measured.
+      drawChart();
+
+      // Remove caret when finished.
+      if (caret.parentNode) {
+        caret.remove();
+      }
+    }
+
+
+    /* ==========================================================
+       8-R. SNIPPET RECORDS
+       Your best WPM and fastest time for each snippet are saved by
+       recordRun() in progress.js. They are shown above the stats
+       while you type, and on the results screen after a run.
+       ========================================================== */
+
+    /* The line above the stats: the record of the snippet that is open. */
+    function showRecordLine() {
+      const line = $('record-line');
+      const record = currentSnippet && currentSnippet.id
+        ? getSnippetRecord(currentSnippet.id)
+        : null;
+
+      line.textContent = '';
+
+      if (!currentSnippet || !currentSnippet.id) return;
+
+      if (!record) {
+        line.textContent = '🏆 No record yet. Finish this snippet to set one.';
+        return;
+      }
+
+      line.append('🏆 Your record: ');
+      line.appendChild(Object.assign(document.createElement('b'), {
+        textContent: formatRecord(record)
+      }));
+    }
+
+
+    /* The line on the results screen: says which record(s) this run broke
+       (with the old value), or what the record still is. */
+    function showRecordResult(records) {
+      const box = $('record-result');
+
+      box.textContent = '';
+      box.classList.remove('is-new');
+
+      if (!records || !records.after) return;
+
+      const before = records.before;
+      const fmtTime = (t) => t.toFixed(1) + 's';
+      const parts = [];
+
+      if (records.newWpm) {
+        parts.push('WPM ' + records.after.wpm + (before && before.wpm ? ' (was ' + before.wpm + ')' : ''));
+      }
+
+      if (records.newTime) {
+        parts.push('Time ' + fmtTime(records.after.time) + (before && before.time ? ' (was ' + fmtTime(before.time) + ')' : ''));
+      }
+
+      if (parts.length === 0) {
+        box.textContent = '🏆 Your record: ' + formatRecord(records.after);
+        return;
+      }
+
+      // A first finish sets both records, so call that out simply.
+      box.classList.add('is-new');
+      box.textContent = before
+        ? '🏆 New record! ' + parts.join(' · ')
+        : '🏆 First record set: ' + formatRecord(records.after);
+    }
+
+
+    /* ==========================================================
+       8A. FINISH ANIMATIONS
+       Helpers for the animations that play when a run ends.
+       Most of the animation is CSS (see style.css, section 15B);
+       the number count-up needs JavaScript.
+       ========================================================== */
+
+    /* True if the user asked their system for less motion. */
+    function prefersReducedMotion() {
+      return !!(window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+
+    let countUpId = 0;
+
+    /*
+    * Animate a number from 0 up to the value in finalText.
+    * finalText keeps its format, e.g. "68", "94%" or "12.6s".
+    * delay = milliseconds to wait before starting.
+    */
+    function countUp(el, finalText, delay) {
+      const target = parseFloat(finalText);
+
+      // Reduced motion (or not a number): just show the final value.
+      if (isNaN(target) || prefersReducedMotion()) {
+        el.textContent = finalText;
+        return;
+      }
+
+      // Keep the same number of decimals and the same suffix (%, s).
+      const decimalPart = finalText.match(/\.(\d+)/);
+      const decimals = decimalPart ? decimalPart[1].length : 0;
+      const suffix = finalText.replace(/^[\d.]+/, '');
+
+      // If a newer animation starts on this element, the old one stops.
+      const id = ++countUpId;
+      el.dataset.countUp = id;
+
+      el.textContent = (0).toFixed(decimals) + suffix;
+
+      const duration = 800;
+      const begin = performance.now() + delay;
+
+      function frame(now) {
+        if (el.dataset.countUp !== String(id)) return;
+
+        const t = Math.min(Math.max((now - begin) / duration, 0), 1);
+        const eased = 1 - Math.pow(1 - t, 3);   // starts fast, ends slow
+
+        if (t < 1) {
+          el.textContent = (target * eased).toFixed(decimals) + suffix;
+          requestAnimationFrame(frame);
+        } else {
+          el.textContent = finalText;
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+
+    /* ==========================================================
+       8A2. RANKS
+       Your WPM decides your rank. Each rank has a title, a line of
+       text, an image, and how much confetti it gets.
+
+       "min" is the lowest WPM for that rank (inclusive), so:
+         0-9 grandma, 10-19 slow, 20-39 average,
+         40-59 good, 60-79 very good, 80-99 master, 100+ inhumane.
+
+       To use your own pictures, change the "image" paths
+       (any PNG, JPG or SVG works).
+
+       Optional per rank:
+         emojis     = list of emojis that rise from the bottom of the
+                      whole screen (see spawnEmojis below)
+         emojiCount = how many pop up (default 24)
+         emojiRise  = [lowest, highest] height they reach, as a % of the
+                      screen height (default [30, 60])
+         bottomConfetti = how many confetti pieces shoot up from the
+                      bottom of the whole screen (uses "colors")
+         cannons    = confetti pieces fired from EACH bottom corner,
+                      diagonally across the screen (uses "colors")
+         glow       = true adds a golden glow around the screen edges when
+                      the achievement banner appears
+
+       Achievements need no setting here: every rank has one for each
+       difficulty (see section 8A3).
+       ========================================================== */
+
+    const RANK_REVEAL = 0.9;   // seconds after finishing until the rank appears
+
+    const RANKS = [
+      {
+        id: 'grandma', min: 0,
+        title: 'Slower than grandma',
+        line: 'Grandma is still hunting for the Shift key. Give it another go!',
+        image: 'images/rank-grandma.svg',
+        confetti: 0,
+        emojis: ['😂', '🤣', '😆', '😹'],
+        emojiCount: 28
+      },
+      {
+        id: 'slow', min: 10,
+        title: 'Slower than average',
+        line: 'Warming up. Every run makes your fingers a little faster.',
+        image: 'images/rank-slow.svg',
+        confetti: 0,
+        emojis: ['🐢', '🐌', '😅', '⏳', '💤'],
+        emojiCount: 24
+      },
+      {
+        id: 'average', min: 20,
+        title: 'Average',
+        line: 'Right in the middle of the pack. Keep going and you will climb.',
+        image: 'images/rank-average.svg',
+        confetti: 0,
+        emojis: ['🙂', '👍', '😎', '👌', '✨'],
+        emojiCount: 22,
+        bottomConfetti: 50,
+        colors: ['#6FBF8B', '#F7C948', '#4C9BE8', '#E5533D', '#C39BE0']
+      },
+      {
+        id: 'good', min: 40,
+        title: 'Good',
+        line: 'Solid speed. Your fingers know where the symbols are.',
+        image: 'images/rank-good.svg',
+        confetti: 14,
+        colors: ['#6FBF8B', '#F7C948', '#4C9BE8'],
+        emojis: ['👏', '💪', '😄', '🙌', '💯'],
+        emojiCount: 30
+      },
+      {
+        id: 'great', min: 60,
+        title: 'Very good',
+        line: 'Fast and clean. You are flying through this code!',
+        image: 'images/rank-great.svg',
+        confetti: 36,
+        colors: ['#4C9BE8', '#6FBF8B', '#F7C948', '#E5533D', '#C39BE0'],
+        emojis: ['🚀', '⚡', '💥', '🤩', '🌠'],
+        emojiCount: 32
+      },
+      {
+        id: 'master', min: 80,
+        title: 'Master',
+        line: 'Are you even human? Absolutely unreal speed.',
+        image: 'images/rank-master.svg',
+        confetti: 70,
+        colors: ['#FFD54A', '#F7C948', '#FFF3C4', '#E0A82E', '#FFFFFF',
+                 '#E5533D', '#4C9BE8'],
+        emojis: ['🏆', '👑', '✨', '🎉', '🔥', '⭐'],
+        emojiCount: 34,
+        emojiRise: [45, 90],
+        cannons: 45,
+        glow: true
+      },
+      {
+        id: 'inhumane', min: 100,
+        title: 'Inhumane',
+        line: 'That is not a human. That is a machine with a keyboard.',
+        image: 'images/rank-inhumane.svg',
+        confetti: 90,
+        colors: ['#FF2D5F', '#FF8CA5', '#FFD54A', '#4CE0FF', '#FFFFFF',
+                 '#C39BE0'],
+        emojis: ['🤖', '⚡', '🔥', '💀', '👾', '🚀'],
+        emojiCount: 40,
+        emojiRise: [50, 95],
+        bottomConfetti: 60,
+        cannons: 60,
+        glow: true
+      }
+    ];
+
+    // Load the pictures now so they appear instantly at the end of a run.
+    RANKS.forEach((rank) => {
+      const preload = new Image();
+      preload.src = rank.image;
+    });
+
+
+    /* Fill in the rank block for this WPM and start its animations. */
+    function showRank(wpm, difficulty = difficultySelect.value) {
+      // Highest rank whose minimum WPM has been reached.
+      const rank = [...RANKS].reverse().find(r => wpm >= r.min);
+
+      // The tier name lets CSS give each rank its own animation.
+      $('result').dataset.tier = rank.id;
+      $('result-rank').style.setProperty('--reveal', RANK_REVEAL + 's');
+
+      const img = $('rank-img');
+      img.src = rank.image;
+      img.alt = rank.title;
+
+      $('rank-title').textContent = rank.title;
+      $('rank-line').textContent = rank.line;
+
+      // Each rank + difficulty is its own achievement, unlocked the first time.
+      const achievement = unlockAchievement(rank.id, difficulty);
+      const isNewAchievement = achievement.isNew;
+
+      // Clear leftovers from a previous run, then add this rank's effects.
+      $('emoji-layer').innerHTML = '';
+
+      spawnConfetti(rank);
+      spawnEmojis(rank);
+      spawnBottomConfetti(rank);
+      spawnCannons(rank);
+      spawnAchievement(rank, difficulty, isNewAchievement, achievement.lowerCount);   // last: drawn on top
+
+      return { rank: rank, isNewAchievement: isNewAchievement };
+    }
+
+
+    /* Confetti: small coloured pieces that burst out of the picture.
+       The movement itself is a CSS animation (style.css, "confetti"). */
+    function spawnConfetti(rank) {
+      const burst = $('rank-burst');
+
+      burst.innerHTML = '';
+
+      if (!rank.confetti || prefersReducedMotion()) return;
+
+      for (let i = 0; i < rank.confetti; i++) {
+        const piece = document.createElement('i');
+
+        // Random direction and distance for each piece.
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 70 + Math.random() * 130;
+        const dx = Math.cos(angle) * distance;
+        const peakY = Math.sin(angle) * distance * 0.7 - 40;   // highest point
+
+        piece.style.setProperty('--px', (dx * 0.55) + 'px');
+        piece.style.setProperty('--py', peakY + 'px');
+        piece.style.setProperty('--dx', dx + 'px');
+        piece.style.setProperty('--dy', (peakY + 110 + Math.random() * 90) + 'px');
+        piece.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+
+        piece.style.background = rank.colors[i % rank.colors.length];
+        piece.style.width = (6 + Math.random() * 5) + 'px';
+        piece.style.height = (8 + Math.random() * 6) + 'px';
+        piece.style.animationDelay =
+          (RANK_REVEAL + 0.05 + Math.random() * 0.15) + 's';
+
+        burst.appendChild(piece);
+      }
+    }
+
+
+    /* Emojis that pop up from the bottom of the whole screen.
+       The movement is a CSS animation (style.css, "emoji-rise");
+       JavaScript gives each emoji its own position, size and timing. */
+    function spawnEmojis(rank) {
+      const layer = $('emoji-layer');
+
+      if (!rank.emojis || !emojiBox.checked || prefersReducedMotion()) return;
+
+      const count = rank.emojiCount || 24;
+
+      // Rise range in vh (% of the screen height): [lowest, highest].
+      // Default is about the lower half of the screen; Master overrides it.
+      const [riseMin, riseMax] = rank.emojiRise || [30, 60];
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+
+        piece.textContent =
+          rank.emojis[Math.floor(Math.random() * rank.emojis.length)];
+
+        // Spread evenly across the full width, with some randomness.
+        piece.style.left = (((i + Math.random()) / count) * 100) + 'vw';
+
+        piece.style.fontSize = (28 + Math.random() * 36) + 'px';
+
+        // How high it rises (a % of the screen height), how far it drifts
+        // sideways, how much it tilts.
+        piece.style.setProperty(
+          '--rise',
+          (riseMin + Math.random() * (riseMax - riseMin)) + 'vh'
+        );
+        piece.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+        piece.style.setProperty('--tilt', (Math.random() * 50 - 25) + 'deg');
+
+        piece.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
+        piece.style.animationDelay =
+          (RANK_REVEAL + Math.random() * 1.4) + 's';
+
+        // Remove each emoji when its animation has finished.
+        piece.addEventListener('animationend', () => piece.remove());
+
+        layer.appendChild(piece);
+      }
+    }
+
+
+    /* Confetti that shoots up from the bottom of the whole screen
+       (like the emojis, but small coloured pieces). The movement is
+       the CSS animation "confetti-launch" in style.css. */
+    function spawnBottomConfetti(rank, extraDelay = 0) {
+      const layer = $('emoji-layer');
+
+      if (!rank.bottomConfetti || prefersReducedMotion()) return;
+
+      for (let i = 0; i < rank.bottomConfetti; i++) {
+        const piece = document.createElement('i');
+
+        // Spread evenly across the full width, with some randomness.
+        piece.style.left =
+          (((i + Math.random()) / rank.bottomConfetti) * 100) + 'vw';
+
+        piece.style.width = (6 + Math.random() * 5) + 'px';
+        piece.style.height = (10 + Math.random() * 6) + 'px';
+        piece.style.background = rank.colors[i % rank.colors.length];
+
+        // How high it shoots, how far it drifts, how much it spins.
+        piece.style.setProperty('--rise', (35 + Math.random() * 45) + 'vh');
+        piece.style.setProperty('--drift', (Math.random() * 240 - 120) + 'px');
+        piece.style.setProperty('--tilt', (Math.random() * 720 - 360) + 'deg');
+
+        piece.style.animationDuration = (2.4 + Math.random() * 1.2) + 's';
+        piece.style.animationDelay =
+          (RANK_REVEAL + extraDelay + Math.random() * 0.9) + 's';
+
+        piece.addEventListener('animationend', () => piece.remove());
+
+        layer.appendChild(piece);
+      }
+    }
+
+
+    /* Confetti cannons: pieces fired from BOTH bottom corners of the
+       screen, diagonally across it. Two volleys, about a second apart.
+       The movement is the CSS animation "confetti" (style.css). */
+    function spawnCannons(rank) {
+      const layer = $('emoji-layer');
+
+      if (!rank.cannons || prefersReducedMotion()) return;
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+
+      ['left', 'right'].forEach((side) => {
+        // Left cannon fires to the right (+), right cannon to the left (-).
+        const direction = side === 'left' ? 1 : -1;
+
+        for (let i = 0; i < rank.cannons; i++) {
+          const piece = document.createElement('i');
+
+          piece.className = 'cannon';
+          piece.style[side] = '0px';
+
+          // Highest point of the flight, then where it lands.
+          const peakX = direction * (0.15 + Math.random() * 0.35) * W;
+          const peakY = -(0.45 + Math.random() * 0.5) * H;
+          const endX = peakX + direction * (0.05 + Math.random() * 0.2) * W;
+          const endY = Math.random() * 0.15 * H;
+
+          piece.style.setProperty('--px', peakX + 'px');
+          piece.style.setProperty('--py', peakY + 'px');
+          piece.style.setProperty('--dx', endX + 'px');
+          piece.style.setProperty('--dy', endY + 'px');
+          piece.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+
+          piece.style.background = rank.colors[i % rank.colors.length];
+          piece.style.width = (6 + Math.random() * 5) + 'px';
+          piece.style.height = (10 + Math.random() * 6) + 'px';
+
+          // Every second piece belongs to the second volley.
+          const volleyDelay = i % 2 === 0 ? 0 : 1.1;
+
+          piece.style.animationDuration = (2 + Math.random() * 0.8) + 's';
+          piece.style.animationDelay =
+            (RANK_REVEAL + volleyDelay + Math.random() * 0.3) + 's';
+
+          piece.addEventListener('animationend', () => piece.remove());
+
+          layer.appendChild(piece);
+        }
+      });
+    }
+
+
+    /* Builds a banner that slides down from the top of the screen.
+       options = { tier, image, label, title, desc, delay, stack }
+       tier  = decides the colour (see "Banner colour" in style.css)
+       delay = seconds to wait, stack = 0, 1, ... (lower banners are below) */
+    function createBanner(options) {
+      const toast = document.createElement('div');
+
+      toast.className = 'achievement';
+      toast.dataset.tier = options.tier;
+      toast.style.setProperty('--delay', options.delay + 's');
+      toast.style.setProperty('--stack', options.stack || 0);
+
+      toast.innerHTML =
+        '<img class="achievement-img" alt="" width="46" height="46">' +
+        '<div class="achievement-body">' +
+          '<div class="achievement-label"></div>' +
+          '<div class="achievement-title"></div>' +
+          '<div class="achievement-desc"></div>' +
+        '</div>';
+
+      toast.querySelector('.achievement-img').src = options.image;
+      toast.querySelector('.achievement-label').textContent = options.label;
+      toast.querySelector('.achievement-title').textContent = options.title;
+      toast.querySelector('.achievement-desc').textContent = options.desc;
+
+      // The shine on the banner is also an animation, so check which one ended.
+      toast.addEventListener('animationend', (event) => {
+        if (event.animationName === 'achievement-toast') toast.remove();
+      });
+
+      return toast;
+    }
+
+
+    /* "Achievement unlocked" banner (like in video games). It only
+       appears the FIRST time a rank is reached on a difficulty. */
+    function spawnAchievement(rank, difficulty, isNew, lowerCount) {
+      const layer = $('emoji-layer');
+
+      if (!isNew || prefersReducedMotion()) return;
+
+      // Some ranks (Master) also get a golden glow around the screen edges.
+      if (rank.glow) {
+        const glow = document.createElement('div');
+
+        glow.className = 'achievement-glow';
+        glow.dataset.tier = rank.id;
+        glow.style.setProperty('--delay', RANK_REVEAL + 's');
+        glow.addEventListener('animationend', () => glow.remove());
+        layer.appendChild(glow);
+      }
+
+      // The banner slides down a little after the rank appears.
+      layer.appendChild(createBanner({
+        tier: rank.id,
+        image: rank.image,
+        label: 'Achievement unlocked',
+        title: rank.title,
+        desc: 'Typed ' + rankRange(RANKS.indexOf(rank)) + ' on ' + difficultyLabel(difficulty) +
+          (lowerCount > 0
+            ? ' · ' + lowerCount + ' lower rank' + (lowerCount === 1 ? '' : 's') + ' unlocked too'
+            : ''),
+        delay: RANK_REVEAL + 0.7,
+        stack: 0
+      }));
+    }
+
+
+    /* "Level up!" banner and confetti, shown when the XP bar fills.
+       stack = 1 puts it under the achievement banner when both appear. */
+    function spawnLevelUp(run, stack) {
+      if (prefersReducedMotion()) return;
+
+      // New things to customize at this level? (appearance.js)
+      const unlocked = typeof unlocksBetween === 'function'
+        ? unlocksBetween(run.before.level, run.after.level)
+        : [];
+
+      $('emoji-layer').appendChild(createBanner({
+        tier: 'levelup',
+        image: avatarImage(),
+        label: 'Level up!',
+        title: 'Level ' + run.after.level,
+        desc: run.after.title +
+          (unlocked.length > 0 ? ' · New: ' + summarizeUnlocks(unlocked, 2) : ''),
+        delay: RANK_REVEAL + 1.8,
+        stack: stack
+      }));
+
+      spawnBottomConfetti({
+        bottomConfetti: 40,
+        colors: ['#47D6FF', '#6FBF8B', '#F7C948', '#C39BE0', '#FFFFFF']
+      }, 1.4);
+    }
+
+
+    /* ==========================================================
+       8A3. ACHIEVEMENTS
+       Every rank can be earned on every difficulty, and each
+       combination is its own achievement (6 ranks x 4 difficulties
+       = 24). An achievement unlocks the first time you reach that
+       rank on that difficulty, and a higher rank also unlocks all
+       the lower ranks on the same difficulty.
+
+       Saved in localStorage as { "average:medium": "2026-10-03", ... }
+       (the saving and the "higher rank unlocks the lower ranks" rule
+       are in progress.js, section 8).
+       ========================================================== */
+
+
+    const TOTAL_ACHIEVEMENTS = RANKS.length * DIFFICULTIES.length;
+
+
+    /* The WPM range of a rank as text, e.g. "20-39 WPM". */
+    function rankRange(index) {
+      const rank = RANKS[index];
+      const next = RANKS[index + 1];
+
+      if (!next) return rank.min + '+ WPM';
+      if (index === 0) return 'under ' + next.min + ' WPM';
+
+      return rank.min + '\u2013' + (next.min - 1) + ' WPM';
+    }
+
+
+    function countUnlocked() {
+      const saved = loadAchievements();
+      let count = 0;
+
+      RANKS.forEach((rank) => {
+        DIFFICULTIES.forEach((difficulty) => {
+          if (saved[rank.id + ':' + difficulty.id]) count++;
+        });
+      });
+
+      return count;
+    }
+
+
+    /* Updates the "3/18" on the Achievements button. */
+    function updateAchievementCount() {
+      $('achievements-count').textContent =
+        countUnlocked() + '/' + TOTAL_ACHIEVEMENTS;
+    }
+
+
+    /* Unlocks a rank on a difficulty (progress.js also unlocks every lower
+       rank on that difficulty). Returns { isNew, lowerCount }. */
+    function unlockAchievement(rankId, difficulty) {
+      const result = unlockRankAchievement(rankId, difficulty);
+
+      updateAchievementCount();
+
+      return result;
+    }
+
+
+    /* Builds the achievements table: one row per rank, one column per
+       difficulty, with a trophy (unlocked) or a lock (locked). */
+    function renderAchievements() {
+      const saved = loadAchievements();
+      const grid = $('achievements-grid');
+
+      grid.innerHTML = '';
+      grid.style.setProperty('--difficulty-count', DIFFICULTIES.length);
+
+      // Header row: an empty corner, then one column per difficulty.
+      grid.appendChild(document.createElement('div'));
+
+      DIFFICULTIES.forEach((difficulty) => {
+        const head = document.createElement('div');
+
+        head.className = 'ach-head';
+        head.textContent = difficulty.label;
+        grid.appendChild(head);
+      });
+
+      RANKS.forEach((rank, index) => {
+        // Rank name cell: picture, title and WPM range.
+        const rankCell = document.createElement('div');
+        const img = document.createElement('img');
+        const text = document.createElement('div');
+        const title = document.createElement('div');
+        const range = document.createElement('div');
+
+        rankCell.className = 'ach-rank';
+        img.src = rank.image;
+        img.alt = '';
+        img.width = 36;
+        img.height = 36;
+        title.className = 'ach-rank-title';
+        title.textContent = rank.title;
+        range.className = 'ach-rank-range';
+        range.textContent = rankRange(index);
+
+        text.append(title, range);
+        rankCell.append(img, text);
+        grid.appendChild(rankCell);
+
+        // One cell per difficulty.
+        DIFFICULTIES.forEach((difficulty) => {
+          const date = saved[rank.id + ':' + difficulty.id];
+          const cell = document.createElement('div');
+
+          cell.className = 'ach-cell ' + (date ? 'unlocked' : 'locked');
+          cell.textContent = date ? '🏆' : '🔒';
+          cell.title = date
+            ? 'Unlocked on ' + date
+            : 'Locked: type ' + rankRange(index) + ' on ' + difficulty.label;
+
+          grid.appendChild(cell);
+        });
+      });
+
+      // "Easy, Medium, Hard and Master"
+      const names = DIFFICULTIES.map(d => d.label);
+      const nameList = names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+
+      $('achievements-summary').textContent =
+        countUnlocked() + ' of ' + TOTAL_ACHIEVEMENTS + ' unlocked. ' +
+        'Every rank counts separately on ' + nameList + '.';
+    }
+
+
+    /* Open / close the achievements window. */
+    const achievementsDialog = $('achievements-dialog');
+
+    function closeAchievements() {
+      if (typeof achievementsDialog.close === 'function') {
+        achievementsDialog.close();
+      } else {
+        achievementsDialog.removeAttribute('open');
+      }
+    }
+
+    $('achievements-open').addEventListener('click', () => {
+      renderAchievements();
+
+      if (typeof achievementsDialog.showModal === 'function') {
+        achievementsDialog.showModal();
+      } else {
+        achievementsDialog.setAttribute('open', '');
+      }
+    });
+
+    $('achievements-close').addEventListener('click', closeAchievements);
+
+    // Clicking the dark area outside the window also closes it.
+    achievementsDialog.addEventListener('click', (event) => {
+      if (event.target === achievementsDialog) closeAchievements();
+    });
+
+    $('achievements-reset').addEventListener('click', () => {
+      if (window.confirm('Reset all achievements? This cannot be undone.')) {
+        saveAchievements({});
+        updateAchievementCount();
+        renderAchievements();
+      }
+    });
+
+    updateAchievementCount();
+
+
+    /* ==========================================================
+       8D. CODE EXPLANATION
+       The "Explain this code" button under the results. It shows the
+       title, summary and key points of the snippet that was just
+       typed (they come from snippets.json).
+       ========================================================== */
+
+
+    const EXPLAIN_LABEL_CLOSED = '💡 Explain this code';
+    const EXPLAIN_LABEL_OPEN = 'Hide explanation';
+
+    const explainBox = $('result-explain');
+    const explainButton = $('explain-toggle');
+    const explainPanel = $('explain-panel');
+
+
+
+
+
+
+    /* Builds the explanation panel for the snippet that was just typed. */
+    function renderExplanation() {
+      const snippet = currentSnippet;
+
+      explainPanel.innerHTML = '';
+
+      if (!snippet || !snippet.summary) return;
+
+      // Title on the left, "Python · Medium" on the right.
+      const head = makeElement('div', 'explain-head');
+      const title = document.createElement('h3');
+
+      title.textContent = snippet.title || 'About this code';
+      head.append(
+        title,
+        makeElement(
+          'span',
+          'explain-meta',
+          (LANGUAGE_NAMES[snippet.language] || snippet.language) +
+            ' · ' + difficultyLabel(snippet.difficulty)
+        )
+      );
+
+      // What it does.
+      const summary = makeElement('p', 'explain-summary');
+
+      addFormattedText(summary, snippet.summary);
+
+      explainPanel.append(
+        head,
+        makeElement('div', 'explain-kicker', 'What it does'),
+        summary
+      );
+
+      // How it works (a bullet list).
+      if (snippet.points && snippet.points.length > 0) {
+        const list = makeElement('ul', 'explain-points');
+
+        snippet.points.forEach((point) => {
+          const item = document.createElement('li');
+
+          addFormattedText(item, point);
+          list.appendChild(item);
+        });
+
+        explainPanel.append(
+          makeElement('div', 'explain-kicker', 'How it works'),
+          list
+        );
+      }
+    }
+
+
+    /* Hides the button and panel (used whenever a new snippet loads). */
+    function resetExplanation() {
+      explainBox.hidden = true;
+      explainPanel.hidden = true;
+      explainPanel.innerHTML = '';
+      explainButton.setAttribute('aria-expanded', 'false');
+      explainButton.textContent = EXPLAIN_LABEL_CLOSED;
+    }
+
+
+    /* Open / close the explanation. */
+    explainButton.addEventListener('click', () => {
+      const opening = explainPanel.hidden;
+
+      if (opening) {
+        renderExplanation();
+
+        // +5 XP the first time this snippet's explanation is read.
+        grantStudyXp(currentSnippet && currentSnippet.id);
+      }
+
+      explainPanel.hidden = !opening;
+      explainButton.setAttribute('aria-expanded', String(opening));
+      explainButton.textContent = opening
+        ? EXPLAIN_LABEL_OPEN
+        : EXPLAIN_LABEL_CLOSED;
+
+      // Make sure the new panel is visible on screen.
+      if (opening && explainPanel.scrollIntoView) {
+        explainPanel.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'nearest'
+        });
+      }
+    });
+
+
+    /* ==========================================================
+       8E. XP RESULT
+       Shows the XP earned by a run under the rank: the number counts
+       up, the bar fills, and a short line explains where the XP came
+       from. (The XP itself is calculated and saved by progress.js.)
+       ========================================================== */
+
+    let xpBarTimers = [];
+
+
+    /* Stops the bar animation and clears the level-up highlight. */
+    function resetXpResult() {
+      xpBarTimers.forEach(clearTimeout);
+      xpBarTimers = [];
+      $('result-xp').classList.remove('level-up');
+    }
+
+
+    /* run = the object returned by recordRun() in progress.js. */
+    function showXpResult(run) {
+      resetXpResult();
+
+      const box = $('result-xp');
+      const fill = $('xp-bar-fill');
+      const before = run.before;
+      const after = run.after;
+
+      // Same delay variable as the rank block, so it appears right after it.
+      box.style.setProperty('--reveal', RANK_REVEAL + 's');
+
+      // "+264 XP" counts up.
+      $('xp-gain').textContent = String(run.xpGained);
+      countUp($('xp-gain'), String(run.xpGained), (RANK_REVEAL + 0.5) * 1000);
+
+      // A short line about where the XP came from.
+      const b = run.breakdown;
+      const parts = [
+        b.words + ' words',
+        difficultyLabel(currentSnippet.difficulty) + ' ×' + b.difficulty,
+        'accuracy ×' + b.accuracyFactor.toFixed(2)
+      ];
+
+      if (b.repeat < 1) parts.push('played before ×' + b.repeat.toFixed(2));
+      if (b.rankBonus > 0) parts.push('rank +' + b.rankBonus);
+      if (b.achievement > 0) parts.push('new achievement +' + b.achievement);
+
+      $('xp-breakdown').textContent = parts.join(' · ');
+
+      // The bar starts where it was before this run.
+      const setLabels = (info) => {
+        $('xp-level-label').textContent = 'Level ' + info.level + ' · ' + info.title;
+        $('xp-progress-text').textContent =
+          info.intoLevel + ' / ' + info.needed + ' XP';
+      };
+
+      const setWidth = (progress) => {
+        fill.style.width = Math.round(progress * 100) + '%';
+      };
+
+      fill.style.transition = 'none';
+      setLabels(before);
+      setWidth(before.progress);
+      void fill.offsetWidth;          // apply the start position before animating
+      fill.style.transition = '';
+
+      // Reduced motion: show the final state straight away.
+      if (prefersReducedMotion()) {
+        setLabels(after);
+        setWidth(after.progress);
+        return;
+      }
+
+      const start = (RANK_REVEAL + 0.8) * 1000;
+      const later = (action, ms) => xpBarTimers.push(setTimeout(action, ms));
+
+      if (!run.leveledUp) {
+        later(() => { setLabels(after); setWidth(after.progress); }, start);
+        return;
+      }
+
+      // Level up: fill to the end, start the next level from empty,
+      // then fill to the new position.
+      later(() => setWidth(1), start);
+
+      later(() => {
+        fill.style.transition = 'none';
+        setWidth(0);
+        setLabels(after);
+        void fill.offsetWidth;
+        fill.style.transition = '';
+        box.classList.add('level-up');
+      }, start + 900);
+
+      later(() => setWidth(after.progress), start + 1000);
+    }
+
+
+    /* ==========================================================
+       8B. RESULT CHART
+       Draws a line chart of WPM over time as an inline SVG.
+       Colours come from CSS variables, so it follows Dark Mode.
+       Red dots mark the seconds in which you made a mistake.
+       ========================================================== */
+
+    function recordSample(secs) {
+      const wpm = secs > 0
+        ? Math.round((correctCount / 5) / (secs / 60))
+        : 0;
+
+      samples.push({ t: secs, wpm: wpm, errors: errorCount });
+    }
+
+
+    /* Small helper: create an SVG element with attributes. */
+    function svgEl(name, attrs, text) {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+
+      for (const key in attrs) {
+        node.setAttribute(key, attrs[key]);
+      }
+
+      if (text !== undefined) {
+        node.textContent = text;
+      }
+
+      return node;
+    }
+
+
+    function drawChart() {
+      const box = $('result-chart');
+      const body = $('chart-body');
+
+      body.innerHTML = '';
+
+      // A run shorter than ~1 second has nothing worth plotting.
+      if (samples.length < 2) {
+        box.hidden = true;
+        return;
+      }
+
+      box.hidden = false;
+
+      const W = Math.max(body.clientWidth, 300);
+      const H = 200;
+      const pad = { top: 24, right: 16, bottom: 28, left: 40 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const totalTime = samples[samples.length - 1].t;
+      const maxWpm = Math.max(...samples.map(p => p.wpm));
+
+      // Choose a tidy Y axis: about 4 gridlines.
+      const step = [5, 10, 20, 25, 50, 100, 200].find(v => v >= maxWpm / 4) || 200;
+      const topWpm = Math.ceil(maxWpm / step) * step || step;
+
+      const x = (t) => pad.left + (t / totalTime) * plotW;
+      const y = (wpm) => pad.top + plotH * (1 - wpm / topWpm);
+
+      const svg = svgEl('svg', {
+        viewBox: '0 0 ' + W + ' ' + H,
+        role: 'img',
+        'aria-label': 'Line chart of typing speed over time'
+      });
+
+      // Horizontal gridlines + WPM labels.
+      for (let v = 0; v <= topWpm; v += step) {
+        svg.appendChild(svgEl('line', {
+          class: 'chart-grid',
+          x1: pad.left, x2: W - pad.right, y1: y(v), y2: y(v)
+        }));
+
+        svg.appendChild(svgEl('text', {
+          class: 'chart-label',
+          x: pad.left - 8, y: y(v) + 4, 'text-anchor': 'end'
+        }, v));
+      }
+
+      // Time labels along the bottom (at most ~8).
+      const xStep = Math.max(1, Math.ceil(totalTime / 8));
+
+      for (let t = 0; t <= totalTime; t += xStep) {
+        svg.appendChild(svgEl('text', {
+          class: 'chart-label',
+          x: x(t), y: H - 8, 'text-anchor': 'middle'
+        }, t + 's'));
+      }
+
+      /*
+      * The speed line.
+      *
+      * The first real measurement is at 1 second, because speed cannot
+      * be measured at 0s (nothing has been typed yet). So the line
+      * starts at 0s with the same value as the first measurement,
+      * which makes it begin at the left edge of the chart.
+      */
+      const linePoints = [{ t: 0, wpm: samples[0].wpm }, ...samples];
+
+      const line = svgEl('polyline', {
+        class: 'chart-line',
+        points: linePoints.map(p => x(p.t) + ',' + y(p.wpm)).join(' ')
+      });
+
+      // Total length of the line, so CSS can "draw" it from left to right.
+      let lineLength = 0;
+
+      for (let i = 1; i < linePoints.length; i++) {
+        lineLength += Math.hypot(
+          x(linePoints[i].t) - x(linePoints[i - 1].t),
+          y(linePoints[i].wpm) - y(linePoints[i - 1].wpm)
+        );
+      }
+
+      line.style.setProperty('--len', Math.ceil(lineLength) + 2);
+      svg.appendChild(line);
+
+      // Red dots where mistakes happened.
+      let previousErrors = 0;
+      const mistakesAt = [];
+
+      samples.forEach((p, index) => {
+        if (p.errors > previousErrors) {
+          const mistakes = p.errors - previousErrors;
+          mistakesAt[index] = mistakes;
+          const dot = svgEl('circle', {
+            class: 'chart-dot',
+            cx: x(p.t), cy: y(p.wpm), r: 4
+          });
+
+          // Pop in when the drawing line reaches this point
+          // (the line takes 1s, starting after 0.3s).
+          dot.style.animationDelay = (0.3 + p.t / totalTime) + 's';
+
+          dot.appendChild(svgEl(
+            'title', {},
+            p.wpm + ' WPM at ' + p.t.toFixed(1) + 's, ' +
+            mistakes + (mistakes === 1 ? ' mistake' : ' mistakes')
+          ));
+
+          svg.appendChild(dot);
+        }
+
+        previousErrors = p.errors;
+      });
+
+      /*
+      * HOVER GUIDE
+      *
+      * When the mouse is over the chart, show a vertical line at the
+      * nearest sample, a dot on the speed line, and a small label.
+      */
+      const hover = svgEl('g', { class: 'chart-hover' });
+      const guide = svgEl('line', {
+        class: 'chart-guide',
+        y1: pad.top,
+        y2: pad.top + plotH
+      });
+      const hoverDot = svgEl('circle', { class: 'chart-hover-dot', r: 5 });
+      const tip = svgEl('text', { class: 'chart-tip', y: 14 });
+
+      hover.append(guide, hoverDot, tip);
+      svg.appendChild(hover);
+
+      svg.addEventListener('pointermove', (e) => {
+        // Convert the mouse position into chart (viewBox) coordinates.
+        const rect = svg.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (rect.width ? W / rect.width : 1);
+
+        // Outside the plotting area: hide the guide.
+        if (mx < pad.left - 10 || mx > W - pad.right + 10) {
+          hover.classList.remove('on');
+          return;
+        }
+
+        // Find the sample closest to the mouse.
+        let best = 0;
+
+        samples.forEach((p, i) => {
+          if (Math.abs(x(p.t) - mx) < Math.abs(x(samples[best].t) - mx)) {
+            best = i;
+          }
+        });
+
+        const p = samples[best];
+        const px = x(p.t);
+
+        guide.setAttribute('x1', px);
+        guide.setAttribute('x2', px);
+
+        hoverDot.setAttribute('cx', px);
+        hoverDot.setAttribute('cy', y(p.wpm));
+
+        let label = p.wpm + ' WPM · ' + p.t.toFixed(1) + 's';
+
+        if (mistakesAt[best]) {
+          label += ' · ' + mistakesAt[best] +
+            (mistakesAt[best] === 1 ? ' mistake' : ' mistakes');
+        }
+
+        tip.textContent = label;
+
+        // Keep the label inside the chart: flip it near the right edge.
+        const nearRight = px > W / 2;
+
+        tip.setAttribute('x', nearRight ? px - 8 : px + 8);
+        tip.setAttribute('text-anchor', nearRight ? 'end' : 'start');
+
+        hover.classList.add('on');
+      });
+
+      svg.addEventListener('pointerleave', () => {
+        hover.classList.remove('on');
+      });
+
+      body.appendChild(svg);
+    }
+
+
+    /* ==========================================================
+       9. HANDLE ONE CHARACTER
+       Checks whether each typed character is correct or incorrect.
+       ========================================================== */
+
+    function typeCharacter(char) {
+      if (position >= spans.length) {
+        return;
+      }
+
+      // Too many letters after an uncorrected mistake: only Backspace works.
+      if (isTypingLocked()) {
+        updateMistakeGuard();
+        return;
+      }
+
+      if (!startTime) {
+        startTime = performance.now();
+        timerId = setInterval(tick, 100);
+      }
+
+      const span = spans[position];
+
+      const isCorrect = char === target[position];
+
+      // Save the result so Backspace knows what to undo.
+      typedResults.push(isCorrect);
+
+      // Every keystroke is remembered permanently (for Accuracy).
+      totalKeystrokes++;
+
+      if (isCorrect) {
+        span.className = 'correct';
+        correctCount++;
+        correctKeystrokes++;
+      } else {
+        span.className = 'incorrect';
+        errorCount++;
+        mistakeCounts[position]++;
+        mistakeLog.push({
+          index: position,
+          expected: target[position],
+          typed: char
+        });
+      }
+
+      position++;
+
+      /*
+      * AUTO-INDENT
+      *
+      * After a correct Enter, skip the spaces/tabs that start the
+      * next line. They are marked correct but are NOT added to
+      * correctCount, so they don't inflate WPM or accuracy.
+      */
+      if (isCorrect && char === '\n' && autoIndentBox.checked) {
+        while (
+          position < spans.length &&
+          (target[position] === ' ' || target[position] === '\t')
+        ) {
+          spans[position].className = 'correct';
+          typedResults.push('auto');
+          position++;
+        }
+      }
+
+      if (position < spans.length) {
+        spans[position].className = 'pending';
+      }
+
+      updateCaret();
+
+      const hasIncorrectCharacters = spans.some(span =>
+        span.classList.contains('incorrect')
+      );
+
+      if (position >= spans.length && !hasIncorrectCharacters) {
+        finish();
+      }
+
+      updateMistakeGuard();
+      updateStats();
+    }
+
+
+    /* ==========================================================
+       10. KEYBOARD INPUT
+       Handles normal typing, Tab, Backspace, and special keys.
+       ========================================================== */
+
+    display.addEventListener('keydown', (e) => {
+      if (finished) return;
+
+      /*
+      * TAB
+      *
+      * One Tab = four spaces.
+      */
+      if (e.key === 'Tab') {
+        e.preventDefault();
+
+        for (let i = 0; i < 4; i++) {
+          if (position < spans.length) {
+            typeCharacter(' ');
+          } else {
+            break;
+          }
+
+          // Stop if the snippet was completed.
+          if (finished) break;
+        }
+
+        return;
+      }
+
+
+      /*
+      * BACKSPACE
+      */
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+
+        if (position > 0) {
+          /*
+          * If the cursor is after auto-indented spaces, remove them
+          * first. The Enter that caused them is then removed by the
+          * normal Backspace logic below, so one Backspace undoes
+          * the whole "Enter + indentation".
+          */
+          while (
+            position > 0 &&
+            typedResults[typedResults.length - 1] === 'auto'
+          ) {
+            typedResults.pop();
+            position--;
+            spans[position].className = 'pending';
+          }
+
+          /*
+          * Remove the result of the character we're deleting.
+          */
+          const wasCorrect = typedResults.pop();
+
+          /*
+          * Only the "correct right now" count goes down (for WPM).
+          * Keystrokes and errors stay, so the mistake is remembered.
+          */
+          if (wasCorrect) {
+            correctCount--;
+          }
+
+          position--;
+
+          /*
+          * Reset the character back to pending.
+          */
+          spans[position].className = 'pending';
+
+          updateCaret();
+          updateMistakeGuard();
+          updateStats();
+        }
+
+        return;
+      }
+
+
+      /*
+      * Ignore modifier/navigation keys.
+      */
+      const char = e.key === 'Enter'
+        ? '\n'
+        : e.key;
+
+      if (char.length !== 1) {
+        return;
+      }
+
+      e.preventDefault();
+
+      typeCharacter(char);
+    });
+
+
+    /* ==========================================================
+       11. FOCUS / OVERLAY
+       Shows or hides the "Click here" overlay depending on focus.
+       ========================================================== */
+
+    display.addEventListener('focus', () => {
+      overlay.classList.remove('show');
+      updateCaret();
+    });
+
+
+    display.addEventListener('blur', () => {
+      if (!finished) {
+        overlay.classList.add('show');
+      }
+    });
+
+
+    display.addEventListener('click', () => {
+      display.focus();
+    });
+
+
+    overlay.addEventListener('click', () => {
+      display.focus();
+    });
+
+
+    /* ==========================================================
+       12. CONTROLS
+       Connects buttons and dropdowns to the appropriate functions.
+       ========================================================== */
+
+    $('new-snippet').addEventListener('click', loadSnippet);
+
+    $('try-again').addEventListener('click', loadSnippet);
+
+    $('retry').addEventListener('click', retrySnippet);
+
+    langSelect.addEventListener('change', loadSnippet);
+
+    difficultySelect.addEventListener('change', loadSnippet);
+
+    autoIndentBox.addEventListener('change', () => {
+      localStorage.setItem(
+        'autoIndent',
+        autoIndentBox.checked ? 'on' : 'off'
+      );
+
+      loadSnippet();
+    });
+
+    emojiBox.addEventListener('change', () => {
+      localStorage.setItem('emojis', emojiBox.checked ? 'on' : 'off');
+
+      // Turning emojis off also removes the ones floating on screen right
+      // now. (Only the emojis: confetti and banners are not touched.)
+      if (!emojiBox.checked) {
+        $('emoji-layer')
+          .querySelectorAll(':scope > span')
+          .forEach(emoji => emoji.remove());
+      }
+    });
+
+
+    /* ==========================================================
+       13. INITIAL LOAD
+       Loads snippets.json, then shows the first snippet.
+       ========================================================== */
+
+    loadSnippetLibrary()
+      .then(() => {
+        snippetsLoaded = true;
+
+        // Come from the Snippets page? Practice that snippet, else a random one.
+        if (!loadSnippetFromHash()) loadSnippet();
+        overlay.classList.add('show');
+      })
+      .catch((error) => {
+        console.error('Could not load snippets.json:', error);
+
+        finished = true;
+        display.textContent =
+          'Could not load snippets.json. If you opened this file by ' +
+          'double-clicking it, run the site from a local server instead ' +
+          '(for example the "Live Server" extension in VS Code).';
+      });
+  </script>
+
+</body>
+</html>
